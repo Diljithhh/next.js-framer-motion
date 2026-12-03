@@ -1,17 +1,8 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { useEffect, useState } from "react"
 
 const SpiralAnimation = () => {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) return null
-
   // Generate spiral points
   const generateSpiralPoints = (numPoints: number, spirals: number) => {
     const points = []

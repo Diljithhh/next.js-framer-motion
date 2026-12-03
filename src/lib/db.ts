@@ -1,8 +1,9 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
+import type { BlogTranslation } from './blog-localization';
 
-const dbPath = path.join(process.cwd(), 'data', 'blog.db');
+const dbPath = path.resolve(process.env.BLOG_DB_PATH || path.join(process.cwd(), 'data', 'blog.db'));
 
 // Ensure data directory exists
 const dataDir = path.dirname(dbPath);
@@ -17,6 +18,12 @@ db.pragma('foreign_keys = ON');
 
 // Create tables if they don't exist
 db.exec(`
+  CREATE TABLE IF NOT EXISTS login_attempts (
+    key TEXT PRIMARY KEY,
+    count INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
@@ -46,6 +53,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_created_at ON blog_posts(created_at DESC);
 `);
 
+// Add translations without rebuilding or replacing existing posts.
+db.transaction(() => {
+  const columns = db.prepare('PRAGMA table_info(blog_posts)').all() as { name: string }[];
+  if (!columns.some(column => column.name === 'translations')) {
+    db.exec("ALTER TABLE blog_posts ADD COLUMN translations TEXT NOT NULL DEFAULT '{}'");
+  }
+}).immediate();
+
 export interface BlogPost {
   id?: number;
   slug: string;
@@ -59,6 +74,7 @@ export interface BlogPost {
   image?: string;
   published: boolean;
   seoKeywords?: string[];
+  translations?: { ml?: BlogTranslation };
   createdAt?: string;
   updatedAt?: string;
 }
@@ -76,6 +92,7 @@ export interface BlogPostDB {
   image?: string;
   published: number; // SQLite uses 0/1 for boolean
   seo_keywords?: string; // Stored as JSON string
+  translations?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -97,12 +114,14 @@ function dbToApp(post: BlogPostDB): BlogPost {
     seoKeywords: post.seo_keywords ? JSON.parse(post.seo_keywords) : undefined,
     createdAt: post.created_at,
     updatedAt: post.updated_at,
+    translations: post.translations ? JSON.parse(post.translations) : {},
   };
 }
 
 // Convert app format to DB format
 function appToDb(post: Partial<BlogPost>): Partial<BlogPostDB> {
   const dbPost: Record<string, unknown> = {};
+  if (post.translations !== undefined) dbPost.translations = JSON.stringify(post.translations);
   if (post.slug !== undefined) dbPost.slug = post.slug;
   if (post.title !== undefined) dbPost.title = post.title;
   if (post.description !== undefined) dbPost.description = post.description;
@@ -145,8 +164,8 @@ export const blogDb = {
     const dbPost = appToDb(post);
     const result = db
       .prepare(
-        `INSERT INTO blog_posts (slug, title, description, content, author, category, tags, read_time, image, published, seo_keywords)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO blog_posts (slug, title, description, content, author, category, tags, read_time, image, published, seo_keywords, translations)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         dbPost.slug,
@@ -159,7 +178,8 @@ export const blogDb = {
         dbPost.read_time || 5,
         dbPost.image || null,
         dbPost.published || 0,
-        dbPost.seo_keywords || null
+        dbPost.seo_keywords || null,
+        dbPost.translations || '{}'
       );
 
     const created = blogDb.getById(result.lastInsertRowid as number);
@@ -190,6 +210,19 @@ export const blogDb = {
     const result = db.prepare('DELETE FROM blog_posts WHERE id = ?').run(id);
     return result.changes > 0;
   },
+};
+
+// Persist attempts across restarts and workers sharing this SQLite file.
+export const loginLimits = {
+  consume: db.transaction((key: string, now = Date.now()) => {
+    db.prepare('DELETE FROM login_attempts WHERE expires_at <= ?').run(now);
+    const attempt = db.prepare('SELECT count, expires_at FROM login_attempts WHERE key = ?').get(key) as { count: number; expires_at: number } | undefined;
+    if (attempt && attempt.count >= 10) return Math.ceil((attempt.expires_at - now) / 1000);
+    db.prepare(`INSERT INTO login_attempts (key, count, expires_at) VALUES (?, 1, ?)
+      ON CONFLICT(key) DO UPDATE SET count = count + 1`).run(key, now + 15 * 60 * 1000);
+    return 0;
+  }),
+  clear: (key: string) => { db.prepare('DELETE FROM login_attempts WHERE key = ?').run(key); },
 };
 
 // User operations

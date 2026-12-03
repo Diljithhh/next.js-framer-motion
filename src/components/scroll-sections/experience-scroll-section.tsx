@@ -140,7 +140,7 @@ const ExperienceScrollSection = () => {
 
               {/* Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {experienceData.stats.map((stat, index) => (
+                {experienceData.stats.map((stat) => (
                   <motion.div
                     key={stat.label}
                     variants={item}
@@ -172,7 +172,7 @@ const ExperienceScrollSection = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {products.map((product, index) => (
+              {products.map((product) => (
                 <motion.div
                   key={product.name}
                   variants={item}

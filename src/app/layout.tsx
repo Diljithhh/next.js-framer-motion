@@ -1,19 +1,9 @@
+import { serializeJsonLd } from '@/lib/content';
+import { socialLinks } from '@/lib/social-links';
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import LenisProvider from "@/components/lenis-provider";
-import './globals.css'
-
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import SiteCursor from "@/components/site-cursor";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://diljithh.vercel.app'),
@@ -58,11 +48,7 @@ export default function RootLayout({
     "url": "https://diljithh.vercel.app",
     "jobTitle": "Full Stack Developer",
     "description": "Flutter and Python developer creating AI-integrated apps and automation tools.",
-    "sameAs": [
-      "https://github.com/Diljithhh",
-      "https://www.linkedin.com/in/diljith-v-d-03a058238/",
-      "https://medium.com/@DILJITH_77"
-    ]
+    "sameAs": socialLinks.map(({ href }) => href)
   };
 
   return (
@@ -70,14 +56,15 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className="antialiased"
       >
         <LenisProvider>
           {children}
+          <SiteCursor />
         </LenisProvider>
       </body>
     </html>

@@ -1,140 +1,95 @@
 "use client"
 
-import { motion } from "framer-motion"
-import { useState, useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { ArrowUpRight, Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const GeometricNavigation = () => {
-  const [activeSection, setActiveSection] = useState("home")
+const sections = [
+  { name: "Home", id: "home" },
+  { name: "About", id: "about" },
+  { name: "My stack", id: "stack" },
+  { name: "Experience", id: "experience" },
+]
 
-  const navigationItems = [
-    { name: "Home", href: "#home" },
-    { name: "About", href: "#about" },
-    { name: "My Stack", href: "#stack" },
-    { name: "Experience", href: "#experience" },
-    { name: "Contact", href: "#contact" },
-  ]
+export default function GeometricNavigation() {
+  const pathname = usePathname()
+  const [activeSection, setActiveSection] = useState("home")
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const isHome = pathname === "/"
+  const isSocial = pathname === "/social"
+  const blogPath = pathname === "/blog/ml" || pathname.startsWith("/blog/ml/") ? "/blog/ml" : "/blog"
+  const isBlog = pathname === "/blog" || pathname.startsWith("/blog/")
 
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = ["home", "about", "stack", "experience", "contact"]
-      const scrollPosition = window.scrollY + 100
+    if (!isHome) return
+    const updateSection = () => {
+      const ids = [...sections.map(({ id }) => id), "contact"]
+      let current = "home"
+      for (const id of ids) {
+        const element = document.getElementById(id)
+        if (element && element.getBoundingClientRect().top <= 150) current = id
+      }
+      setActiveSection(current)
+    }
+    updateSection()
+    window.addEventListener("scroll", updateSection, { passive: true })
+    return () => window.removeEventListener("scroll", updateSection)
+  }, [isHome])
 
-      for (const section of sections) {
-        const element = document.getElementById(section)
-        if (element) {
-          const { offsetTop, offsetHeight } = element
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section)
-            break
-          }
-        }
+  useEffect(() => {
+    if (!menuOpen) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false)
+        menuButton.current?.focus()
       }
     }
+    window.addEventListener("keydown", dismiss)
+    return () => window.removeEventListener("keydown", dismiss)
+  }, [menuOpen])
 
-    window.addEventListener("scroll", handleScroll)
-    handleScroll()
-
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
-
-  const scrollToSection = (href: string) => {
-    const targetId = href.replace("#", "")
-    const element = document.getElementById(targetId)
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" })
-    }
-  }
+  const sectionHref = (id: string) => isHome ? `#${id}` : `/#${id}`
+  const linkClass = (active: boolean) => cn(
+    "rounded-full px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300",
+    active ? "bg-white/[0.08] text-white" : "text-white/65 hover:bg-white/[0.04] hover:text-white"
+  )
 
   return (
-    <motion.nav
-      initial={{ y: -100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: "easeOut" }}
-      className="fixed top-0 left-0 right-0 z-50 px-4 py-3 backdrop-blur-sm bg-[#030303]/80 border-b border-white/[0.08]"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Logo */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-          className="flex items-center"
-        >
-          <motion.div
-            className="relative w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500/20 to-rose-500/20 border border-white/20 flex items-center justify-center backdrop-blur-sm"
-            whileHover={{ scale: 1.05 }}
-            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-          >
-            <span className="text-white font-bold text-base bg-gradient-to-r from-indigo-300 to-rose-300 bg-clip-text text-transparent">D</span>
-          </motion.div>
-          <span className="text-white font-bold text-lg bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent ml-2">DILJITH</span>
-        </motion.div>
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex h-18 items-center justify-end gap-4 lg:justify-between px-4 sm:px-6">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+            {sections.map(({ name, id }) => (
+              <Link key={id} href={sectionHref(id)} aria-current={isHome && activeSection === id ? "location" : undefined} className={linkClass(isHome && activeSection === id)}>{name}</Link>
+            ))}
+            <Link href={blogPath} aria-current={isBlog ? "page" : undefined} className={linkClass(isBlog)}>Blog</Link>
+            <Link href="/social" aria-current={isSocial ? "page" : undefined} className={linkClass(isSocial)}>Social</Link>
+          </nav>
 
-        {/* Navigation Items */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4, duration: 0.6 }}
-          className="hidden md:flex items-center gap-4 px-4 py-2"
-        >
-          {navigationItems.map((item, index) => {
-            const sectionName = item.href.replace("#", "")
-            const isActive = activeSection === sectionName
-            return (
-              <motion.div
-                key={item.name}
-                initial={{ y: -20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.1 * index + 0.5, duration: 0.4 }}
-                className="relative"
-              >
-                <button
-                  onClick={() => scrollToSection(item.href)}
-                  className={cn(
-                    "relative px-4 py-2 rounded-lg font-medium transition-all duration-300 text-sm",
-                    isActive
-                      ? "text-white bg-white/[0.08] border border-white/20"
-                      : "text-white/70 hover:text-white hover:bg-white/[0.05]"
-                  )}
-                >
-                  {item.name}
-
-                  {/* Active indicator */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeNav"
-                      className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-rose-500/10 rounded-lg border border-white/10"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </button>
-              </motion.div>
-            )
-          })}
-
-          {/* Blog Link */}
-          <motion.div
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.1 * navigationItems.length + 0.5, duration: 0.4 }}
-            className="relative"
-          >
-            <Link
-              href="/blog"
-              className={cn(
-                "relative px-4 py-2 rounded-lg font-medium transition-all duration-300 text-sm",
-                "text-white/70 hover:text-white hover:bg-white/[0.05]"
-              )}
-            >
-              Blog
+          <div className="flex items-center gap-2">
+            <Link href={sectionHref("contact")} onClick={() => setMenuOpen(false)} className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:border-indigo-300/40 hover:bg-indigo-400/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300 sm:inline-flex">
+              Let&apos;s talk <ArrowUpRight aria-hidden="true" className="size-4 text-rose-200" />
             </Link>
-          </motion.div>
-        </motion.div>
+            <button ref={menuButton} type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)} className="flex size-11 items-center justify-center rounded-xl border border-white/10 text-white/80 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-indigo-300 lg:hidden">
+              {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
+            </button>
+          </div>
+        </div>
+
+        <nav id="mobile-navigation" aria-label="Mobile navigation" hidden={!menuOpen} className="border-t border-white/10 p-3 lg:hidden">
+          <div className="grid gap-1">
+            {sections.map(({ name, id }) => (
+              <Link key={id} href={sectionHref(id)} onClick={() => setMenuOpen(false)} aria-current={isHome && activeSection === id ? "location" : undefined} className={linkClass(isHome && activeSection === id)}>{name}</Link>
+            ))}
+            <Link href={blogPath} onClick={() => setMenuOpen(false)} aria-current={isBlog ? "page" : undefined} className={linkClass(isBlog)}>Blog</Link>
+            <Link href="/social" onClick={() => setMenuOpen(false)} aria-current={isSocial ? "page" : undefined} className={linkClass(isSocial)}>Social</Link>
+            <Link href={sectionHref("contact")} onClick={() => setMenuOpen(false)} className={linkClass(isHome && activeSection === "contact")}>Contact</Link>
+          </div>
+        </nav>
       </div>
-    </motion.nav>
+    </header>
   )
 }
-
-export default GeometricNavigation

@@ -1,57 +1,14 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { useState } from "react"
+import { useContactForm } from "@/hooks/use-contact-form"
 import { MessageCircle } from "lucide-react"
 import { ElegantShape } from "@/components/ui/elegant-shape"
 
 
 
 const ContactScrollSection = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    company: "",
-    message: ""
-  })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-
-    // Simple mailto approach - opens user's email client
-    const subject = encodeURIComponent(`Contact Form - ${formData.name}`)
-    const body = encodeURIComponent(`
-Name: ${formData.name}
-Email: ${formData.email}
-Company: ${formData.company}
-
-Message:
-${formData.message}
-    `)
-
-    const mailtoLink = `mailto:diljithv7@gmail.com?subject=${subject}&body=${body}`
-
-    // Open user's email client
-    // window.open(mailtoLink, '_blank')
-    window.location.href = mailtoLink
-
-    // Reset form after short delay
-    setTimeout(() => {
-      setFormData({ name: "", email: "", company: "", message: "" })
-      setIsSubmitting(false)
-    }, 500)
-  }
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
-
-
+  const { formData, isSubmitting, result, handleSubmit, handleInputChange } = useContactForm()
 
   return (
     <section id="contact" className="relative min-h-screen py-32 md:py-40 overflow-hidden">
@@ -157,19 +114,22 @@ ${formData.message}
 
                 {/* Form Header */}
                 <div className="text-center mb-8">
-                  <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">Send me a message</h3>
+                  <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">Write me a message</h3>
                   <p className="text-white/60 text-sm md:text-base">I&apos;d love to hear about your project</p>
                 </div>
-                <form onSubmit={handleSubmit} className="space-y-6 mx-4 md:mx-8">
+                <p className="mb-4 text-sm text-white/60">Send your enquiry here, or email diljithdevflutter@gmail.com directly.</p>
+                <form onSubmit={handleSubmit} aria-busy={isSubmitting} aria-describedby="home-contact-result" className="space-y-6 mx-4 md:mx-8">
+                  <input type="checkbox" name="botcheck" className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+                  <fieldset disabled={isSubmitting} className="contents">
                   {/* First Row */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                     {/* Name */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-white/80 ml-1">Name</label>
+                      <label htmlFor="home-name" className="text-sm font-medium text-white/80 ml-1">Name</label>
                       <input
                         type="text"
-                        name="name"
+                        id="home-name" name="name" maxLength={120}
                         value={formData.name}
                         onChange={handleInputChange}
                         required
@@ -180,10 +140,10 @@ ${formData.message}
 
                     {/* Email */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-white/80 ml-1">Email</label>
+                      <label htmlFor="home-email" className="text-sm font-medium text-white/80 ml-1">Email</label>
                       <input
                         type="email"
-                        name="email"
+                        id="home-email" name="email" maxLength={254}
                         value={formData.email}
                         onChange={handleInputChange}
                         required
@@ -195,10 +155,10 @@ ${formData.message}
 
                   {/* Company */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80 ml-1">Company</label>
+                    <label htmlFor="home-company" className="text-sm font-medium text-white/80 ml-1">Company</label>
                     <input
                       type="text"
-                      name="company"
+                      id="home-company" name="company" maxLength={200}
                       value={formData.company}
                       onChange={handleInputChange}
                       className="w-full px-4 py-3 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white placeholder-white/50 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 transition-all duration-300"
@@ -208,9 +168,9 @@ ${formData.message}
 
                   {/* Message */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80 ml-1">Message</label>
+                    <label htmlFor="home-message" className="text-sm font-medium text-white/80 ml-1">Message</label>
                     <textarea
-                      name="message"
+                      id="home-message" name="message" maxLength={5000}
                       value={formData.message}
                       onChange={handleInputChange}
                       required
@@ -228,9 +188,17 @@ ${formData.message}
                     className="group relative w-full px-6 py-4 rounded-xl font-semibold text-lg overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-indigo-500 to-rose-500 opacity-90 hover:opacity-100 transition-opacity duration-300"
                   >
                     <span className="relative text-white flex items-center justify-center gap-2">
-                      {isSubmitting ? "Sending..." : "Send Message"}
+                      {isSubmitting ? "Sending..." : "Send message"}
                     </span>
                   </button>
+                  </fieldset>
+                  <div id="home-contact-result" aria-live="polite" aria-atomic="true">
+                    {result && (
+                      <p role={result.type === "error" ? "alert" : "status"} className={result.type === "error" ? "text-sm text-rose-300" : "text-sm text-emerald-300"}>
+                        {result.message}
+                      </p>
+                    )}
+                  </div>
                 </form>
               </div>
             </div>

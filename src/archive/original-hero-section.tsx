@@ -51,17 +51,17 @@ const OriginalHeroSection = () => {
             key={i}
             className="absolute w-1 h-1 bg-white/20 rounded-full"
             style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              left: `${(i * 31) % 100}%`,
+              top: `${(i * 17) % 100}%`,
             }}
             animate={{
               opacity: [0.2, 0.8, 0.2],
               scale: [1, 1.5, 1],
             }}
             transition={{
-              duration: Math.random() * 3 + 2,
+              duration: (i % 4) + 2,
               repeat: Infinity,
-              delay: Math.random() * 2,
+              delay: (i % 10) * 0.2,
             }}
           />
         ))}

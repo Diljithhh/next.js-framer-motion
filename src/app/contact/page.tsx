@@ -1,70 +1,19 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { useState } from "react"
-import { Mail, Phone, MapPin, Send, Clock, MessageCircle } from "lucide-react"
+import { useContactForm } from "@/hooks/use-contact-form"
+import { Mail, MapPin, Send, MessageCircle } from "lucide-react"
 import GeometricNavigation from "@/components/geometric-navigation"
 import { ElegantShape } from "@/components/ui/elegant-shape"
 import { cn } from "@/lib/utils"
 
 const contactInfo = [
-  {
-    icon: Mail,
-    title: "Email Us",
-    content: "hello@xtract.ai",
-    description: "Get in touch via email",
-    gradient: "from-indigo-500/20 to-purple-500/20"
-  },
-  {
-    icon: Phone,
-    title: "Call Us",
-    content: "+1 (555) 123-4567",
-    description: "Speak with our team",
-    gradient: "from-rose-500/20 to-pink-500/20"
-  },
-  {
-    icon: MapPin,
-    title: "Visit Us",
-    content: "San Francisco, CA",
-    description: "Our headquarters",
-    gradient: "from-cyan-500/20 to-blue-500/20"
-  },
-  {
-    icon: Clock,
-    title: "Business Hours",
-    content: "Mon-Fri, 9AM-6PM PST",
-    description: "We're here to help",
-    gradient: "from-amber-500/20 to-orange-500/20"
-  }
+  { icon: Mail, title: "Email", content: "diljithdevflutter@gmail.com", description: "Tell me about your project", gradient: "from-indigo-500/20 to-purple-500/20" },
+  { icon: MapPin, title: "Location", content: "Kerala, India", description: "Available for remote projects", gradient: "from-rose-500/20 to-pink-500/20" },
 ]
 
 const ContactPage = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    company: "",
-    message: ""
-  })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 2000))
-
-    // Reset form
-    setFormData({ name: "", email: "", company: "", message: "" })
-    setIsSubmitting(false)
-  }
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
+  const { formData, isSubmitting, result, handleSubmit, handleInputChange } = useContactForm()
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -224,18 +173,21 @@ const ContactPage = () => {
               className="relative"
             >
               <div className="relative p-8 rounded-2xl border border-white/[0.08] backdrop-blur-sm bg-gradient-to-br from-white/[0.02] to-transparent">
-                <h2 className="text-2xl font-bold text-white mb-6">Send us a message</h2>
+                <h2 className="text-2xl font-bold text-white mb-6">Send me a message</h2>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <p className="mb-4 text-sm text-white/60">Send your enquiry here, or email diljithdevflutter@gmail.com directly.</p>
+                <form onSubmit={handleSubmit} aria-busy={isSubmitting} aria-describedby="page-contact-result" className="space-y-6">
+                  <input type="checkbox" name="botcheck" className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+                  <fieldset disabled={isSubmitting} className="contents">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <motion.div
                       whileFocus={{ scale: 1.02 }}
                       className="space-y-2"
                     >
-                      <label className="text-sm font-medium text-white/80">Name</label>
+                      <label htmlFor="page-name" className="text-sm font-medium text-white/80">Name</label>
                       <input
                         type="text"
-                        name="name"
+                        id="page-name" name="name" maxLength={120}
                         value={formData.name}
                         onChange={handleInputChange}
                         required
@@ -248,10 +200,10 @@ const ContactPage = () => {
                       whileFocus={{ scale: 1.02 }}
                       className="space-y-2"
                     >
-                      <label className="text-sm font-medium text-white/80">Email</label>
+                      <label htmlFor="page-email" className="text-sm font-medium text-white/80">Email</label>
                       <input
                         type="email"
-                        name="email"
+                        id="page-email" name="email" maxLength={254}
                         value={formData.email}
                         onChange={handleInputChange}
                         required
@@ -265,10 +217,10 @@ const ContactPage = () => {
                     whileFocus={{ scale: 1.02 }}
                     className="space-y-2"
                   >
-                    <label className="text-sm font-medium text-white/80">Company</label>
+                    <label htmlFor="page-company" className="text-sm font-medium text-white/80">Company</label>
                     <input
                       type="text"
-                      name="company"
+                      id="page-company" name="company" maxLength={200}
                       value={formData.company}
                       onChange={handleInputChange}
                       className="w-full px-4 py-3 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white placeholder-white/50 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20 transition-all duration-300"
@@ -280,9 +232,9 @@ const ContactPage = () => {
                     whileFocus={{ scale: 1.02 }}
                     className="space-y-2"
                   >
-                    <label className="text-sm font-medium text-white/80">Message</label>
+                    <label htmlFor="page-message" className="text-sm font-medium text-white/80">Message</label>
                     <textarea
-                      name="message"
+                      id="page-message" name="message" maxLength={5000}
                       value={formData.message}
                       onChange={handleInputChange}
                       required
@@ -315,7 +267,7 @@ const ContactPage = () => {
                       ) : (
                         <>
                           <Send className="w-5 h-5" />
-                          Send Message
+                          Send message
                         </>
                       )}
                     </span>
@@ -327,6 +279,14 @@ const ContactPage = () => {
                       />
                     )}
                   </motion.button>
+                  </fieldset>
+                  <div id="page-contact-result" aria-live="polite" aria-atomic="true">
+                    {result && (
+                      <p role={result.type === "error" ? "alert" : "status"} className={result.type === "error" ? "text-sm text-rose-300" : "text-sm text-emerald-300"}>
+                        {result.message}
+                      </p>
+                    )}
+                  </div>
                 </form>
               </div>
             </motion.div>
@@ -343,8 +303,8 @@ const ContactPage = () => {
                   Ready to Get Started?
                 </h2>
                 <p className="text-white/70 text-lg leading-relaxed mb-8">
-                  Our team of AI experts is ready to discuss your automation needs and
-                  create a custom solution that fits your business perfectly.
+                  I’m available to discuss your project and
+                  explore a practical solution for your business.
                 </p>
               </div>
 
@@ -371,7 +331,7 @@ const ContactPage = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-white mb-1">Quick Response</h3>
-                    <p className="text-white/60 text-sm">We typically respond within 24 hours to all inquiries</p>
+                    <p className="text-white/60 text-sm">Send your requirements by email to discuss next steps</p>
                   </div>
                 </motion.div>
 

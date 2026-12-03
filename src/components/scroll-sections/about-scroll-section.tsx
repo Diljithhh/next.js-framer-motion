@@ -1,21 +1,9 @@
 "use client"
 import { motion } from "framer-motion"
-import { Users, Target, Zap, Award } from "lucide-react"
+import { Target, Zap, Award } from "lucide-react"
 import { ElegantShape } from "@/components/ui/elegant-shape"
 
 const easeInOut = [0.25, 0.4, 0.25, 1] as const                     // ① tuple cast fixes the TS error
-  const fadeUpVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 1,
-        delay: 0.5 + i * 0.2,
-        ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number],
-      },
-    }),
-  }
 const AboutScrollSection = () => {
   const container = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: .15, delayChildren: .3 } } }
   const item       = { hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { duration: .8, ease: easeInOut } } }

@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { Save, LogOut, Plus, Edit, Trash2, Eye, EyeOff } from 'lucide-react';
 import GeometricNavigation from '@/components/geometric-navigation';
 import type { BlogPost } from '@/lib/db';
+
+const emptyMalayalam = { title: '', description: '', content: '', category: '' };
 // Dynamically import TiptapEditor to avoid SSR issues
 const TiptapEditor = dynamic(() => import('@/components/ui/tiptap-editor'), {
   ssr: false,
@@ -23,6 +25,10 @@ export default function AdminPage() {
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [malayalam, setMalayalam] = useState(emptyMalayalam);
+  const hasMalayalam = [malayalam.title, malayalam.description, malayalam.category].some(value => value.trim().length > 0)
+    || malayalam.content.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/g, ' ').trim().length > 0
+    || /<img\b/i.test(malayalam.content);
 
   const [formData, setFormData] = useState({
     slug: '',
@@ -44,26 +50,34 @@ export default function AdminPage() {
   const [keywordInput, setKeywordInput] = useState('');
 
   useEffect(() => {
-    checkAuth();
-    if (isAuthenticated) {
-      loadPosts();
-    }
-  }, [isAuthenticated]);
-
-  const checkAuth = async () => {
-    try {
-      const res = await fetch('/api/auth/me');
-      if (res.ok) {
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-        router.push('/admin/login');
+    const controller = new AbortController();
+    async function initialize() {
+      try {
+        const auth = await fetch('/api/auth/me', { signal: controller.signal });
+        if (!auth.ok) {
+          if (!controller.signal.aborted) {
+            setIsAuthenticated(false);
+            router.replace('/admin/login');
+          }
+          return;
+        }
+        const response = await fetch('/api/blog', { signal: controller.signal });
+        if (!response.ok) throw new Error('Failed to load posts');
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setPosts(data.posts || []);
+          setIsAuthenticated(true);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setIsAuthenticated(false);
+          router.replace('/admin/login');
+        }
       }
-    } catch {
-      setIsAuthenticated(false);
-      router.push('/admin/login');
     }
-  };
+    void initialize();
+    return () => controller.abort();
+  }, [router]);
 
   const loadPosts = async () => {
     try {
@@ -96,7 +110,7 @@ export default function AdminPage() {
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, translations: hasMalayalam ? { ml: malayalam } : {} }),
       });
 
       if (!response.ok) {
@@ -105,7 +119,6 @@ export default function AdminPage() {
         return;
       }
 
-      const data = await response.json();
       await loadPosts();
       resetForm();
 
@@ -150,6 +163,7 @@ export default function AdminPage() {
   const handleEdit = (post: BlogPost) => {
     setEditingPost(post);
     setIsEditing(true);
+    setMalayalam({ ...emptyMalayalam, ...post.translations?.ml });
     setFormData({
       slug: post.slug,
       title: post.title,
@@ -168,6 +182,7 @@ export default function AdminPage() {
 
   const resetForm = () => {
     setEditingPost(null);
+    setMalayalam(emptyMalayalam);
     setIsEditing(false);
     setFormData({
       slug: '',
@@ -317,10 +332,33 @@ export default function AdminPage() {
                 <TiptapEditor
                   key={editingPost?.id || 'new-post'} // Add this key prop
                   content={formData.content}
-                  onChange={(content) => setFormData({ ...formData, content })}
+                  onChange={(content) => setFormData(previous => ({ ...previous, content }))}
                   placeholder="Write your blog post content here..."
                 />
               </div>
+
+              <details className="rounded-xl border border-white/10 p-5">
+                <summary className="cursor-pointer text-lg font-medium text-indigo-200"><span lang="ml">മലയാളം</span> · Malayalam translation</summary>
+                <p className="my-4 text-sm leading-relaxed text-white/60">Optional. Add a Malayalam title, description and article together. Both languages share the post’s published status. Leave every field empty to remove the translation.</p>
+                <div className="space-y-5" lang="ml">
+                  <div>
+                    <label htmlFor="ml-title" className="mb-2 block text-sm text-white/80">തലക്കെട്ട്</label>
+                    <input id="ml-title" value={malayalam.title} onChange={event => setMalayalam(previous => ({ ...previous, title: event.target.value }))} maxLength={200} className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-indigo-300" />
+                  </div>
+                  <div>
+                    <label htmlFor="ml-description" className="mb-2 block text-sm text-white/80">ചുരുക്ക വിവരണം</label>
+                    <textarea id="ml-description" rows={3} value={malayalam.description} onChange={event => setMalayalam(previous => ({ ...previous, description: event.target.value }))} maxLength={1000} className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-indigo-300" />
+                  </div>
+                  <div>
+                    <p className="mb-2 text-sm text-white/80">ലേഖനം</p>
+                    <TiptapEditor key={`ml-${editingPost?.id || 'new-post'}`} content={malayalam.content} onChange={content => setMalayalam(previous => ({ ...previous, content }))} placeholder="മലയാളത്തിൽ ലേഖനം എഴുതുക..." />
+                  </div>
+                  <div>
+                    <label htmlFor="ml-category" className="mb-2 block text-sm text-white/80">വിഭാഗം (ഐച്ഛികം)</label>
+                    <input id="ml-category" value={malayalam.category} onChange={event => setMalayalam(previous => ({ ...previous, category: event.target.value }))} maxLength={80} className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-indigo-300" />
+                  </div>
+                </div>
+              </details>
 
               {/* Author & Category */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

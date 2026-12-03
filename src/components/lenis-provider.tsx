@@ -24,14 +24,16 @@ export function LenisProvider({ children }: LenisProviderProps) {
     lenisRef.current = lenis;
 
     // Animation frame loop for Lenis
+    let frame: number;
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    frame = requestAnimationFrame(raf);
 
     // Cleanup function
     return () => {
+      cancelAnimationFrame(frame);
       lenis.destroy();
       lenisRef.current = null;
     };
